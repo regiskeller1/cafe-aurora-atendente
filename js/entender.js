@@ -74,8 +74,10 @@ export function acharItens(n) {
 
 export function entender(texto = '', valor) {
   if (valor) {
-    const [acao, id] = valor.split(':');
-    return { intencao: acao, confianca: 1, itens: id ? [{ id, qtd: 1 }] : [] };
+    // Botões: "add:mocha" põe item; "status:1043", "pag:pix" levam um argumento.
+    const [acao, arg] = valor.split(':');
+    if (acao === 'add') return { intencao: 'add', confianca: 1, itens: [{ id: arg, qtd: 1 }] };
+    return { intencao: acao, confianca: 1, itens: [], ...(arg ? { arg } : {}) };
   }
   const n = normalizar(texto);
   const achados = acharItens(n);

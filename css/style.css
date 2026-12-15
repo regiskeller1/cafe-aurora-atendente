@@ -115,6 +115,7 @@ button { cursor: pointer; }
 .msg-bot, .msg-atendente { align-self: flex-start; border-top-left-radius: 2px; }
 .msg-cliente { align-self: flex-end; border-top-right-radius: 2px; background: var(--zap-saida); }
 .msg-autor { display: block; font-size: .8rem; font-weight: 700; color: #c2410c; }
+.msg em { color: var(--zap-hora); }
 .msg-meta { display: flex; justify-content: flex-end; align-items: center; gap: 3px; margin-top: 2px; font-size: .7rem; color: var(--zap-hora); }
 .msg-meta svg { width: 16px; height: 11px; color: var(--zap-hora); }
 .msg-cliente.lida .msg-meta svg { color: var(--zap-lido); }

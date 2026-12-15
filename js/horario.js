@@ -33,7 +33,13 @@ export function situacao(data) {
   const hora = horaCurta(horarios[diaAbre].abre);
   // A loja abre todo dia, então a próxima abertura é hoje ou amanhã.
   const quando = antesDeAbrir ? `hoje às ${hora}` : `amanhã (${DIAS[diaAbre]}) às ${hora}`;
-  return { aberta: false, abre: { dia: diaAbre, hora, quando } };
+  const meiaNoite = data.getTime() + OFFSET_MS - minutos * 60000 - (data.getTime() % 60000);
+  const em = new Date(meiaNoite + (antesDeAbrir ? 0 : 86400000) + emMinutos(horarios[diaAbre].abre) * 60000 - OFFSET_MS);
+  return { aberta: false, abre: { dia: diaAbre, hora, quando, em } };
 }
+
+// Data e hora como a loja vê: formatarNaLoja(d, { weekday: 'long', hour: '2-digit', minute: '2-digit' }).
+export const formatarNaLoja = (data, opcoes) => data.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', ...opcoes });
+export const horaNaLoja = (data) => formatarNaLoja(data, { hour: '2-digit', minute: '2-digit' });
 
 export const quadroDeHorarios = 'Seg a sex: 7h às 20h\nSáb e dom: 8h às 18h';

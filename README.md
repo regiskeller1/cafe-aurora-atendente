@@ -29,7 +29,32 @@ Roda `node --test` (Node 20 ou mais novo), sem dependências.
 - `js/entender.js`: entende a mensagem (intenção, itens e quantidades, um erro de digitação por palavra), sem IA.
 - `js/carrinho.js`: carrinho imutável; preço e total sempre calculados a partir de `dados.js`.
 - `js/horario.js`: aberto ou fechado e próxima abertura, no fuso da loja.
-- `js/motor.js`: a conversa do modo demo, em funções puras.
+- `js/pedidos.js`: cria o pedido, numera (a partir de 1043) e calcula o status.
+- `js/motor.js`: a conversa do modo demo, em funções puras (cardápio, carrinho, fechamento, status).
 - `js/app.js`: a interface do chat e do painel.
+
+## Pedido
+
+O fechamento pede endereço (rua e número), forma de pagamento (Pix ou cartão na entrega) e confirmação.
+Com a loja fechada, o pedido fica agendado para a próxima abertura. Os pedidos ficam só no `localStorage`
+do navegador (`cafe-aurora:pedidos`); `#1001` e `#1002` são exemplos fixos para testar o status.
+
+Formato (o painel de pedidos, próxima peça, lê o mesmo):
+
+```json
+{
+  "numero": "1043",
+  "criadoEm": "2026-12-15T13:00:00.000Z",
+  "agendadoPara": null,
+  "itens": [{ "id": "pao-de-queijo", "nome": "Pão de queijo (6 un.)", "qtd": 2, "preco": 1300 }],
+  "subtotal": 2600, "taxa": 600, "total": 3200,
+  "endereco": "Rua das Flores, 120",
+  "pagamento": "Pix"
+}
+```
+
+Valores em centavos e datas em ISO 8601. Na demo o status anda em minutos para dar para ver:
+recebido (até 2 min), em preparo (até 5), saiu para entrega (até 10) e entregue. O controle
+"Simular horário" do painel adianta o relógio.
 
 Café Aurora é uma marca fictícia: endereço, números e pedidos fazem parte do exemplo.

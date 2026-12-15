@@ -51,11 +51,12 @@ $('[data-relogio-agora]').addEventListener('click', () => {
 });
 
 // ---------- mensagens ----------
-// *negrito* como no WhatsApp, sem innerHTML: o texto do cliente nunca vira HTML.
+// *negrito* e _itálico_ como no WhatsApp, sem innerHTML: o texto do cliente nunca vira HTML.
 const formatar = (el, texto) => {
-  texto.split(/(\*[^*\n]+\*)/).forEach((parte) => {
-    if (/^\*[^*\n]+\*$/.test(parte)) {
-      const b = document.createElement('strong');
+  texto.split(/(\*[^*\n]+\*|\b_[^_\n]+_\b)/).forEach((parte) => {
+    const marca = /^\*[^*\n]+\*$/.test(parte) ? 'strong' : /^_[^_\n]+_$/.test(parte) ? 'em' : null;
+    if (marca) {
+      const b = document.createElement(marca);
       b.textContent = parte.slice(1, -1);
       el.append(b);
     } else if (parte) {
@@ -134,6 +135,7 @@ async function enviar(texto, valor) {
   try {
     const r = await responder(estado, { texto, valor }, agora());
     await esperar(500);
+    if (r.estado.pedidos !== estado.pedidos) guardarPedidos(r.estado.pedidos);
     estado = r.estado;
     r.eventos.forEach(registrar);
     atualizarPainel(r.analise);
@@ -208,12 +210,31 @@ abas.forEach((b, i) => {
   });
 });
 
+// ---------- pedidos do visitante (só neste navegador) ----------
+const CHAVE_PEDIDOS = 'cafe-aurora:pedidos';
+function lerPedidos() {
+  try {
+    const salvos = JSON.parse(localStorage.getItem(CHAVE_PEDIDOS) ?? '[]');
+    return Array.isArray(salvos) ? salvos : [];
+  } catch {
+    return [];
+  }
+}
+function guardarPedidos(pedidos) {
+  try {
+    localStorage.setItem(CHAVE_PEDIDOS, JSON.stringify(pedidos));
+  } catch {
+    registrar('não deu para salvar o pedido neste navegador');
+  }
+}
+
 // ---------- início ----------
 function comecar() {
-  estado = estadoInicial();
+  estado = estadoInicial(lerPedidos());
   lista.replaceChildren();
   eventos.replaceChildren();
   registrar('conversa iniciada (modo demo)');
+  if (estado.pedidos.length) registrar(`${estado.pedidos.length} pedido(s) salvos neste navegador`);
   atualizarPainel();
   mostrar(boasVindas());
 }

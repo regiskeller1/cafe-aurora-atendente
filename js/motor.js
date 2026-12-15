@@ -2,10 +2,16 @@
 // novo estado, as respostas e o que o painel "por trás do bot" deve mostrar.
 import { loja, entrega, categorias, cardapio, reais } from './dados.js';
 import { entender } from './entender.js';
-import { situacao, quadroDeHorarios } from './horario.js';
+import { normalizar } from './texto.js';
+import { situacao, quadroDeHorarios, formatarNaLoja, horaNaLoja } from './horario.js';
 import * as carrinho from './carrinho.js';
+import { criarPedido, acharPedido, statusDoPedido } from './pedidos.js';
 
-export const estadoInicial = () => ({ passo: 'inicio', carrinho: [], naoEntendi: 0, sugestao: null });
+// `pedidos`: os que o visitante fechou neste navegador (o app guarda no localStorage).
+export const estadoInicial = (pedidos = []) => ({
+  passo: 'inicio', carrinho: [], naoEntendi: 0, sugestao: null,
+  fechamento: null, pedidos,
+});
 
 const b = (rotulo, valor) => ({ rotulo, valor });
 export const menuPrincipal = [
@@ -93,13 +99,171 @@ const respostaCarrinho = (itens, prefixo = '') => (itens.length
   ? { de: 'bot', texto: `${prefixo}${prefixo ? '\n\n' : ''}🧾 *Seu pedido*\n${textoResumo(itens)}`, botoes: depoisDeMexer }
   : { de: 'bot', texto: `${prefixo}${prefixo ? '\n\n' : ''}Seu carrinho está vazio. Que tal dar uma olhada no cardápio?`, botoes: [b('Ver cardápio', 'cardapio')] });
 
+// ---------- fechamento do pedido: endereço → pagamento → confirmação ----------
+const PASSOS_DO_FECHAMENTO = ['endereco', 'pagamento', 'confirmar'];
+const BOTOES_DO_FECHAMENTO = ['pag', 'confirmar', 'endereco', 'cancelar'];
+const botaoCancelar = b('Cancelar', 'cancelar');
+const exemploEndereco = 'Rua das Flores, 120';
+
+const quandoAgendado = (iso) => formatarNaLoja(new Date(iso), { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+const pedirEndereco = (prefixo = '') => ({
+  de: 'bot',
+  texto: `${prefixo}Para onde entregamos? Mande a rua e o número, por exemplo: *${exemploEndereco}*.\n(Entregamos só em ${entrega.cidade}.)`,
+  botoes: [botaoCancelar],
+});
+const pedirPagamento = () => ({
+  de: 'bot',
+  texto: 'Como prefere pagar na entrega?',
+  botoes: [b('Pix', 'pag:pix'), b('Cartão na entrega', 'pag:cartao'), botaoCancelar],
+});
+const pedirConfirmacao = (novo) => {
+  const f = novo.fechamento;
+  const prazo = f.agendadoPara ? `🗓️ Agendado para ${quandoAgendado(f.agendadoPara)}` : `🛵 Chega em até ${entrega.prazoMinutos} min`;
+  return {
+    de: 'bot',
+    texto: `Confere o pedido? 👇\n\n${textoResumo(novo.carrinho)}\n\n📍 ${f.endereco}\n💳 ${f.pagamento}\n${prazo}`,
+    botoes: [b('Confirmar pedido', 'confirmar'), b('Alterar endereço', 'endereco'), botaoCancelar],
+  };
+};
+
+const enderecoValido = (texto) => {
+  const limpo = texto.replace(/\s+/g, ' ').trim();
+  return /[a-zà-ú]{3,}/i.test(limpo) && /\d/.test(limpo) && limpo.length <= 120 ? limpo : null;
+};
+const pagamentoDe = (e, n) => {
+  if (e.arg === 'pix' || /\bpix\b/.test(n)) return entrega.pagamentos[0];
+  if (e.arg === 'cartao' || /\b(cartao|credito|debito|maquininha)\b/.test(n)) return entrega.pagamentos[1];
+  return null;
+};
+
+function comecarFechamento(novo, agora, eventos) {
+  if (!novo.carrinho.length) return [respostaCarrinho([])];
+  const s = situacao(agora);
+  novo.fechamento = { endereco: null, pagamento: null, agendadoPara: s.aberta ? null : s.abre.em.toISOString() };
+  novo.passo = 'endereco';
+  eventos.push('fechamento: pedindo endereço');
+  if (!s.aberta) eventos.push(`pedido será agendado: ${s.abre.quando}`);
+  const aviso = s.aberta ? '' : `🌙 Estamos fechados agora, então seu pedido fica *agendado para ${s.abre.quando}*.\n\n`;
+  return [pedirEndereco(aviso)];
+}
+
+// Tentativa inválida dentro do fechamento: repete o pedido e, na segunda, oferece atendente.
+function insistir(estado, novo, eventos, resposta) {
+  novo.naoEntendi = estado.naoEntendi + 1;
+  eventos.push(`resposta inválida no passo ${novo.passo} (${novo.naoEntendi}ª vez)`);
+  if (novo.naoEntendi >= 2) return [{ ...resposta, botoes: [...(resposta.botoes ?? []), b('Falar com atendente', 'humano')] }];
+  return [resposta];
+}
+
+// Devolve as respostas se a mensagem pertence ao passo atual, ou null para seguir o fluxo normal.
+function noFechamento(estado, novo, e, entrada, agora, eventos) {
+  if (!PASSOS_DO_FECHAMENTO.includes(estado.passo)) return null;
+  const n = normalizar(entrada.texto ?? '');
+  const sair = () => { novo.passo = 'inicio'; novo.fechamento = null; return null; };
+  if (entrada.valor && !BOTOES_DO_FECHAMENTO.includes(e.intencao)) return sair();
+  if (e.intencao === 'humano' || e.intencao === 'limpar') return sair();
+
+  const cancelou = e.intencao === 'cancelar' || (!e.itens.length && /\b(cancela|cancelar|desisto|deixa pra la|voltar)\b/.test(n));
+  if (cancelou || (estado.passo === 'confirmar' && e.intencao === 'nao')) {
+    novo.passo = 'inicio';
+    novo.fechamento = null;
+    eventos.push('fechamento cancelado');
+    return [respostaCarrinho(novo.carrinho, 'Tudo bem, parei o fechamento. Seu carrinho continua aqui.')];
+  }
+
+  if (estado.passo === 'endereco') {
+    const endereco = !entrada.valor && enderecoValido(entrada.texto ?? '');
+    if (!endereco) return insistir(estado, novo, eventos, pedirEndereco(`Preciso da rua *e do número* 🙂\n`));
+    novo.fechamento = { ...novo.fechamento, endereco };
+    novo.passo = 'pagamento';
+    eventos.push('fechamento: endereço anotado');
+    return [pedirPagamento()];
+  }
+
+  if (estado.passo === 'pagamento') {
+    const pagamento = pagamentoDe(e, n);
+    if (!pagamento) return insistir(estado, novo, eventos, { ...pedirPagamento(), texto: 'Aceitamos *Pix* ou *cartão* na entrega. Qual prefere?' });
+    novo.fechamento = { ...novo.fechamento, pagamento };
+    novo.passo = 'confirmar';
+    eventos.push(`fechamento: pagamento ${pagamento}`);
+    return [pedirConfirmacao(novo)];
+  }
+
+  // passo 'confirmar'
+  if (e.intencao === 'endereco') {
+    novo.passo = 'endereco';
+    return [pedirEndereco()];
+  }
+  if (!['confirmar', 'sim', 'finalizar'].includes(e.intencao)) {
+    return insistir(estado, novo, eventos, { ...pedirConfirmacao(novo), texto: 'Posso confirmar o pedido?' });
+  }
+  const f = novo.fechamento;
+  const pedido = criarPedido(novo.carrinho, { ...f, agendadoPara: f.agendadoPara && new Date(f.agendadoPara) }, novo.pedidos, agora);
+  novo.pedidos = [...novo.pedidos, pedido];
+  novo.carrinho = [];
+  novo.fechamento = null;
+  novo.passo = 'inicio';
+  eventos.push(`pedido #${pedido.numero} criado · ${reais(pedido.total)}`);
+  const prazo = pedido.agendadoPara
+    ? `🗓️ Agendado para ${quandoAgendado(pedido.agendadoPara)}. Separamos tudo assim que abrirmos.`
+    : `🛵 Chega em até ${entrega.prazoMinutos} min.`;
+  return [{
+    de: 'bot',
+    texto: `Pedido *#${pedido.numero}* confirmado ✅\n${prazo}\nPagamento na entrega: ${pedido.pagamento}.\n\nPara acompanhar, mande *status ${pedido.numero}*.`,
+    botoes: [b('Acompanhar pedido', `status:${pedido.numero}`), b('Ver cardápio', 'cardapio')],
+  }];
+}
+
+// ---------- status do pedido ----------
+function consultarStatus(novo, numero, agora, eventos) {
+  const pedido = acharPedido(numero, novo.pedidos);
+  if (!pedido) {
+    novo.passo = 'status';
+    eventos.push(`consulta #${numero}: não encontrado`);
+    return [{ de: 'bot', texto: `Não encontrei o pedido *#${numero}* 🤔 Confira o número: ele tem 4 dígitos, como *1001*.`, botoes: [b('Falar com atendente', 'humano')] }];
+  }
+  novo.passo = 'inicio';
+  const st = statusDoPedido(pedido, agora);
+  eventos.push(`consulta #${pedido.numero}: ${st.id}`);
+  const linhas = [
+    `Pedido *#${pedido.numero}* · ${st.emoji} *${st.nome}*`,
+    ...pedido.itens.map((i) => `${i.qtd}× ${i.nome}`),
+    `Total: ${reais(pedido.total)} · ${pedido.pagamento}`,
+    `📍 ${pedido.endereco}`,
+  ];
+  if (pedido.agendadoPara) linhas.push(`🗓️ Agendado para ${quandoAgendado(pedido.agendadoPara)}`);
+  else if (pedido.criadoEm) linhas.push(`Feito às ${horaNaLoja(new Date(pedido.criadoEm))}`);
+  if (!pedido.exemplo && st.id !== 'entregue') linhas.push('\n_Na demo o status anda a cada poucos minutos. Para adiantar, use "Simular horário" no painel._');
+  return [{ de: 'bot', texto: linhas.join('\n'), botoes: [b('Atualizar status', `status:${pedido.numero}`), b('Ver cardápio', 'cardapio')] }];
+}
+
+function pedirNumero(novo) {
+  novo.passo = 'status';
+  return [{ de: 'bot', texto: 'Qual o número do pedido? Por exemplo: *1001*.' }];
+}
+
 // ---------- responder ----------
 export function responder(estado, entrada, agora = new Date()) {
   const e = entender(entrada.texto, entrada.valor);
   const eventos = [];
   let novo = { ...estado, naoEntendi: 0, sugestao: null };
-  let respostas = [];
 
+  const doFechamento = noFechamento(estado, novo, e, entrada, agora, eventos);
+  if (doFechamento) {
+    // No fechamento, o painel mostra o que a mensagem foi para o passo, não a palavra-chave solta.
+    const doPasso = { endereco: 'informar_endereco', pagamento: 'informar_pagamento', confirmar: 'confirmar_pedido' }[estado.passo];
+    const intencao = eventos.includes('fechamento cancelado') ? 'cancelar' : e.intencao === 'endereco' ? 'alterar_endereco' : doPasso;
+    return fim(novo, doFechamento, { ...e, intencao }, eventos);
+  }
+
+  if (estado.passo === 'status') {
+    novo.passo = 'inicio';
+    const num = e.numero ?? e.arg ?? normalizar(entrada.texto ?? '').match(/\b(\d{4})\b/)?.[1];
+    if (num) return fim(novo, consultarStatus(novo, num, agora, eventos), e, eventos);
+  }
+
+  let respostas = [];
   switch (e.intencao) {
     case 'add':
     case 'adicionar': {
@@ -176,7 +340,7 @@ export function responder(estado, entrada, agora = new Date()) {
       respostas = [respostaCarrinho(novo.carrinho)];
       break;
     case 'finalizar':
-      respostas = [respostaCarrinho(novo.carrinho, novo.carrinho.length ? 'O fechamento do pedido chega em breve.' : '')];
+      respostas = comecarFechamento(novo, agora, eventos);
       break;
     case 'cardapio':
       respostas = [{
@@ -200,9 +364,11 @@ export function responder(estado, entrada, agora = new Date()) {
       respostas = [{ de: 'bot', texto: `Não tenho desconto nem cupom para oferecer: os preços são os do cardápio. Mas a entrega sai grátis a partir de ${reais(entrega.gratisAPartirDe)} 😉`, botoes: [b('Ver cardápio', 'cardapio')] }];
       break;
     case 'status':
-    case 'numero':
-      respostas = [{ de: 'bot', texto: 'A consulta de pedido chega em breve.', botoes: menuPrincipal }];
+    case 'numero': {
+      const num = e.numero ?? e.arg ?? novo.pedidos.at(-1)?.numero;
+      respostas = num ? consultarStatus(novo, num, agora, eventos) : pedirNumero(novo);
       break;
+    }
     case 'humano':
       respostas = [{ de: 'bot', texto: 'O atendimento humano chega em breve.', botoes: menuPrincipal }];
       break;
@@ -221,6 +387,10 @@ export function responder(estado, entrada, agora = new Date()) {
     }
   }
 
+  return fim(novo, respostas, e, eventos);
+}
+
+function fim(novo, respostas, e, eventos) {
   if (novo.passo === 'inicio' || novo.passo === 'escolhendo') novo.passo = novo.carrinho.length ? 'escolhendo' : 'inicio';
   return { estado: novo, respostas, analise: { intencao: e.intencao, confianca: e.confianca }, eventos };
 }

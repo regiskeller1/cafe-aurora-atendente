@@ -66,3 +66,13 @@ export const reais = (centavos) =>
   (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export const taxaEntrega = (subtotal) => (subtotal >= entrega.gratisAPartirDe ? 0 : entrega.taxa);
+
+// Pedidos de exemplo para a demo de status. Os do visitante ficam no localStorage dele.
+export const pedidosDeExemplo = [
+  { numero: '1001', status: 'saiu', criadoEm: null, agendadoPara: null,
+    itens: [{ id: 'cappuccino', nome: 'Cappuccino cremoso', qtd: 2, preco: 1200 }, { id: 'pao-de-queijo', nome: 'Pão de queijo (6 un.)', qtd: 1, preco: 1300 }],
+    subtotal: 3700, taxa: 600, total: 4300, endereco: 'Rua das Flores, 120', pagamento: 'Pix', exemplo: true },
+  { numero: '1002', status: 'entregue', criadoEm: null, agendadoPara: null,
+    itens: [{ id: 'cold-brew', nome: 'Cold brew 18 h', qtd: 2, preco: 1400 }, { id: 'bolo', nome: 'Bolo de fubá com goiabada', qtd: 2, preco: 1000 }],
+    subtotal: 4800, taxa: 0, total: 4800, endereco: 'Avenida Central, 45', pagamento: 'Cartão na entrega', exemplo: true },
+];
