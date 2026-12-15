@@ -38,6 +38,7 @@ img, svg { display: block; max-width: 100%; }
 a { color: inherit; }
 h1, h2, h3 { font-family: var(--serif); line-height: 1.1; margin: 0; color: var(--cafe); }
 em { font-style: italic; color: var(--rosa); }
+.intro h1 em { color: #d6335a; } /* rosa mais escuro: contraste 4,4 sobre o creme */
 button, input { font: inherit; }
 button { cursor: pointer; }
 
@@ -91,7 +92,7 @@ button { cursor: pointer; }
 }
 .zap-foto { border-radius: 50%; }
 .zap-nome { font: 600 1.05rem/1.2 var(--sans); color: #fff; }
-.zap-status { margin: 0; font-size: .8rem; opacity: .9; min-height: 1.2em; }
+.zap-status { margin: 0; font-size: .8rem; color: #fff; min-height: 1.2em; }
 
 .zap-msgs {
   flex: 1; overflow-y: auto; overscroll-behavior: contain;
