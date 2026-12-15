@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atendente com IA · Café Aurora</title>
+  <meta name="description" content="Atendente virtual estilo WhatsApp que mostra o cardápio, monta o pedido, informa horário e entrega e passa para um humano quando precisa. Veja por trás do bot.">
+  <meta name="theme-color" content="#2a1810">
+  <meta name="color-scheme" content="only light">
+  <meta name="darkreader-lock">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://regiskeller1.github.io/cafe-aurora-atendente/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Atendente com IA · Café Aurora">
+  <meta property="og:description" content="Chat estilo WhatsApp que vende: cardápio, pedido, horário, status e transbordo para humano.">
+  <meta property="og:url" content="https://regiskeller1.github.io/cafe-aurora-atendente/">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"></noscript>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="pular" href="#mensagem">Pular para o campo de mensagem</a>
+
+  <header class="topo">
+    <a class="marca" href="https://regiskeller1.github.io/cafe-aurora/">
+      <img src="img/favicon.svg" alt="" width="32" height="32">
+      <span>Café Aurora</span>
+    </a>
+    <a class="voltar" href="https://regiskeller1.github.io/cafe-aurora/">Voltar ao site</a>
+  </header>
+
+  <main class="palco" data-palco data-aba="conversa">
+    <div class="intro">
+      <p class="sobre">Atendente com IA</p>
+      <h1>Um atendente que <em>vende</em>.</h1>
+      <p>Converse como no WhatsApp: veja o cardápio, monte o pedido, pergunte o horário ou chame um atendente. Ao lado, veja o que o bot entendeu e o que ele fez.</p>
+    </div>
+
+    <div class="abas" role="tablist" aria-label="Ver">
+      <button type="button" role="tab" id="aba-conversa" aria-controls="conversa" aria-selected="true" data-aba-botao="conversa">Conversa</button>
+      <button type="button" role="tab" id="aba-bastidores" aria-controls="bastidores" aria-selected="false" tabindex="-1" data-aba-botao="bastidores">Por trás do bot</button>
+    </div>
+
+    <section class="celular" id="conversa" role="tabpanel" aria-labelledby="aba-conversa">
+      <div class="zap">
+        <header class="zap-cab">
+          <img class="zap-foto" src="img/favicon.svg" alt="" width="40" height="40">
+          <div>
+            <h2 class="zap-nome">Café Aurora</h2>
+            <p class="zap-status" data-status>online</p>
+          </div>
+        </header>
+        <ol class="zap-msgs" data-mensagens role="log" aria-live="polite" aria-label="Mensagens da conversa"></ol>
+        <form class="zap-form" data-form>
+          <label class="so-leitor" for="mensagem">Mensagem</label>
+          <input id="mensagem" name="mensagem" type="text" autocomplete="off" maxlength="300" placeholder="Mensagem" required>
+          <button type="submit" class="zap-enviar" aria-label="Enviar mensagem">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2Z"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <aside class="bastidores" id="bastidores" role="tabpanel" aria-labelledby="aba-bastidores">
+      <h2>Por trás do bot</h2>
+
+      <section class="bloco">
+        <h3>Modo</h3>
+        <div class="modos" role="radiogroup" aria-label="Modo do atendente">
+          <label><input type="radio" name="modo" value="demo" checked> Demo <small>roteirizado, sem custo</small></label>
+          <label class="desligado"><input type="radio" name="modo" value="ia" disabled> IA <small>com a sua chave (em breve)</small></label>
+        </div>
+      </section>
+
+      <section class="bloco">
+        <h3>Entendimento</h3>
+        <dl class="ficha">
+          <div><dt>Intenção</dt><dd data-intencao>—</dd></div>
+          <div><dt>Confiança</dt><dd data-confianca>—</dd></div>
+          <div><dt>Passo</dt><dd data-passo>início</dd></div>
+        </dl>
+      </section>
+
+      <section class="bloco">
+        <h3>Carrinho</h3>
+        <ul class="carrinho" data-carrinho></ul>
+        <p class="vazio" data-carrinho-vazio>Vazio.</p>
+        <dl class="totais">
+          <div><dt>Subtotal</dt><dd data-subtotal>R$ 0,00</dd></div>
+          <div><dt>Entrega</dt><dd data-taxa>R$ 0,00</dd></div>
+          <div class="total"><dt>Total</dt><dd data-total>R$ 0,00</dd></div>
+        </dl>
+      </section>
+
+      <section class="bloco">
+        <h3>Controles da demo</h3>
+        <div class="controle">
+          <label for="relogio">Simular horário</label>
+          <div class="linha">
+            <input id="relogio" type="datetime-local" data-relogio>
+            <button type="button" class="btn-mini" data-relogio-agora>Agora</button>
+          </div>
+          <p class="dica" data-relogio-info></p>
+        </div>
+        <button type="button" class="btn-mini" data-reiniciar>Reiniciar conversa</button>
+      </section>
+
+      <section class="bloco largo">
+        <h3>Eventos</h3>
+        <ol class="eventos" data-eventos></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="rodape">
+    <p><b>Café Aurora</b> é uma marca fictícia criada como projeto de portfólio.</p>
+    <p>Design e desenvolvimento: <a href="https://regiskeller1.github.io/">Regis Keller</a> · <a href="https://github.com/regiskeller1/cafe-aurora-atendente">ver o código</a> · <a href="https://regiskeller1.github.io/cafe-aurora/">site do Café Aurora</a></p>
+  </footer>
+</body>
+</html>

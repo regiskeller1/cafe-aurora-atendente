@@ -1,0 +1,9 @@
+{
+  "name": "cafe-aurora-atendente",
+  "private": true,
+  "type": "module",
+  "description": "Atendente com IA do Café Aurora, estilo WhatsApp. Projeto de portfólio.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
