@@ -80,4 +80,17 @@ Valores em centavos e datas em ISO 8601. Na demo o status anda em minutos para d
 recebido (até 2 min), em preparo (até 5), saiu para entrega (até 10) e entregue. O controle
 "Simular horário" do painel adianta o relógio.
 
+## Publicar
+
+Não tem build: basta servir a pasta. No GitHub Pages, em *Settings → Pages*, escolher a branch `main` e a pasta
+raiz. O modo IA continua funcionando, porque a chamada sai do navegador do visitante.
+
+## Fica de fora
+
+- Integração real com o WhatsApp (Cloud API ou Twilio), backend e banco de dados.
+- Pagamento de verdade, CEP e cálculo de distância.
+- Áudio, imagem e outros idiomas.
+- Outros provedores de IA além da Anthropic.
+- O painel de pedidos (é outra peça); aqui só o formato do pedido fica pronto para ele.
+
 Café Aurora é uma marca fictícia: endereço, números e pedidos fazem parte do exemplo.
