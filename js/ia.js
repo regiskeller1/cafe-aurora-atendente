@@ -298,6 +298,8 @@ async function chamarAPI(chave, corpo, buscar) {
         'anthropic-dangerous-direct-browser-access': 'true',
       },
       body: JSON.stringify(corpo),
+      // Conexão travada sem erro também volta para a demo, em vez de "digitando..." para sempre.
+      signal: AbortSignal.timeout(30000),
     });
   } catch {
     throw new ErroIA('rede');
