@@ -26,6 +26,9 @@ Roda `node --test` (Node 20 ou mais novo), sem dependências.
 ## Estrutura
 
 - `js/dados.js`: fonte única do cardápio, horário e entrega (valores em centavos).
+- `js/entender.js`: entende a mensagem (intenção, itens e quantidades, um erro de digitação por palavra), sem IA.
+- `js/carrinho.js`: carrinho imutável; preço e total sempre calculados a partir de `dados.js`.
+- `js/horario.js`: aberto ou fechado e próxima abertura, no fuso da loja.
 - `js/motor.js`: a conversa do modo demo, em funções puras.
 - `js/app.js`: a interface do chat e do painel.
 

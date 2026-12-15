@@ -1,6 +1,7 @@
 // Café Aurora · Atendente: interface do chat e do painel "por trás do bot".
 // A lógica da conversa mora em motor.js; aqui só desenha e liga os eventos.
-import { loja, cardapio, reais, taxaEntrega } from './dados.js';
+import { loja, reais } from './dados.js';
+import { totais } from './carrinho.js';
 import { estadoInicial, boasVindas, responder } from './motor.js';
 
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -171,23 +172,20 @@ function atualizarPainel(analise = {}) {
   $('[data-confianca]').textContent = analise.confianca == null ? '—' : `${Math.round(analise.confianca * 100)}%`;
   $('[data-passo]').textContent = estado.passo;
 
-  const itens = estado.carrinho.map(({ id, qtd }) => ({ ...cardapio.find((c) => c.id === id), qtd }));
-  const ul = $('[data-carrinho]');
-  ul.replaceChildren(...itens.map((i) => {
+  const { linhas, subtotal, taxa, total } = totais(estado.carrinho);
+  $('[data-carrinho]').replaceChildren(...linhas.map((l) => {
     const li = document.createElement('li');
     const nome = document.createElement('span');
-    nome.textContent = `${i.qtd}× ${i.nome}`;
+    nome.textContent = `${l.qtd}× ${l.nome}`;
     const valor = document.createElement('span');
-    valor.textContent = reais(i.preco * i.qtd);
+    valor.textContent = reais(l.valor);
     li.append(nome, valor);
     return li;
   }));
-  $('[data-carrinho-vazio]').hidden = itens.length > 0;
-  const subtotal = itens.reduce((s, i) => s + i.preco * i.qtd, 0);
-  const taxa = subtotal ? taxaEntrega(subtotal) : 0;
+  $('[data-carrinho-vazio]').hidden = linhas.length > 0;
   $('[data-subtotal]').textContent = reais(subtotal);
   $('[data-taxa]').textContent = subtotal && !taxa ? 'grátis' : reais(taxa);
-  $('[data-total]').textContent = reais(subtotal + taxa);
+  $('[data-total]').textContent = reais(total);
 }
 
 // ---------- abas (tablet e celular) ----------

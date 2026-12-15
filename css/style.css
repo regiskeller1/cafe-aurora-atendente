@@ -205,7 +205,7 @@ button { cursor: pointer; }
 .controle { margin-bottom: 12px; }
 .controle label { display: block; margin-bottom: 6px; font-weight: 600; }
 .linha { display: flex; gap: 8px; flex-wrap: wrap; }
-.linha input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--creme-2); border-radius: 10px; color: var(--texto); background: var(--creme); }
+.linha input { flex: 1 1 100%; min-width: 0; padding: 7px 10px; border: 1px solid var(--creme-2); border-radius: 10px; color: var(--texto); background: var(--creme); }
 .dica { margin: 6px 0 0; font-size: .85rem; color: var(--suave); min-height: 1.3em; }
 .btn-mini {
   padding: 7px 14px;
