@@ -187,7 +187,9 @@ async function responderComIA(texto) {
   }
 }
 
+let radioAtual = 'demo';
 function ligarModo(novo, avisar = true) {
+  radioAtual = novo;
   radios.forEach((r) => { r.checked = r.value === novo; });
   formChave.hidden = novo !== 'ia';
   if (novo === 'ia' && !lerChave()) {
@@ -211,7 +213,11 @@ function apagarChave() {
   campoChave.value = '';
 }
 
-radios.forEach((r) => r.addEventListener('change', () => { if (r.checked && !ocupado) ligarModo(r.value); }));
+radios.forEach((r) => r.addEventListener('change', () => {
+  if (!r.checked) return;
+  if (ocupado) { radios.forEach((x) => { x.checked = x.value === radioAtual; }); return; }
+  ligarModo(r.value);
+}));
 formChave.addEventListener('submit', (e) => {
   e.preventDefault();
   const chave = campoChave.value.trim();
