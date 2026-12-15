@@ -127,7 +127,7 @@ const pedirConfirmacao = (novo) => {
   };
 };
 
-const enderecoValido = (texto) => {
+export const enderecoValido = (texto) => {
   const limpo = texto.replace(/\s+/g, ' ').trim();
   return /[a-zà-ú]{3,}/i.test(limpo) && /\d/.test(limpo) && limpo.length <= 120 ? limpo : null;
 };

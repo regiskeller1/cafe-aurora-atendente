@@ -75,8 +75,18 @@
         <h3>Modo</h3>
         <div class="modos" role="radiogroup" aria-label="Modo do atendente">
           <label><input type="radio" name="modo" value="demo" checked> Demo <small>roteirizado, sem custo</small></label>
-          <label class="desligado"><input type="radio" name="modo" value="ia" disabled> IA <small>com a sua chave (em breve)</small></label>
+          <label><input type="radio" name="modo" value="ia"> IA <small>Claude, com a sua chave</small></label>
         </div>
+        <form class="chave" data-chave-form hidden>
+          <label for="chave">Chave da API da Anthropic</label>
+          <div class="linha">
+            <input id="chave" type="password" autocomplete="off" spellcheck="false" placeholder="cole a chave aqui" data-chave>
+            <button type="submit" class="btn-mini">Usar chave</button>
+            <button type="button" class="btn-mini" data-apagar-chave>Apagar chave</button>
+          </div>
+          <p class="dica">O uso é cobrado na sua conta da Anthropic (modelo Claude Haiku 5.5). A chave fica só nesta aba e vai direto para api.anthropic.com. Fechou a aba, ela some.</p>
+          <p class="dica" data-chave-info role="status"></p>
+        </form>
       </section>
 
       <section class="bloco">
@@ -110,6 +120,12 @@
           <p class="dica" data-relogio-info></p>
         </div>
         <button type="button" class="btn-mini" data-reiniciar>Reiniciar conversa</button>
+      </section>
+
+      <section class="bloco largo">
+        <h3>Chamadas de ferramenta</h3>
+        <p class="vazio" data-chamadas-vazio>Aparecem no modo IA: cada ferramenta que o Claude chamou, o que pediu e o que recebeu. Preço, horário e status vêm sempre daqui, nunca da cabeça da IA.</p>
+        <ol class="chamadas" data-chamadas></ol>
       </section>
 
       <section class="bloco largo">

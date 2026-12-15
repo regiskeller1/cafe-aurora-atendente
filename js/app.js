@@ -3,6 +3,7 @@
 import { loja, reais } from './dados.js';
 import { totais } from './carrinho.js';
 import { estadoInicial, boasVindas, responder, ATENDENTE } from './motor.js';
+import { conversarComIA, ErroIA, MODELO } from './ia.js';
 
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, el = document) => el.querySelector(s);
@@ -16,6 +17,8 @@ const status = $('[data-status]');
 
 let estado = estadoInicial();
 let ocupado = false;
+let modo = 'demo';
+let historicoIA = [];
 
 // ---------- relógio (o simulado anda junto com o real) ----------
 // Brasil sem horário de verão desde 2019: a loja está sempre em -03:00.
@@ -134,7 +137,10 @@ async function enviar(texto, valor) {
   $$('.msg-cliente:not(.lida)', lista).forEach((m) => m.classList.add('lida'));
   digitando(true);
   try {
-    const r = await responder(estado, { texto, valor }, agora());
+    // Com a atendente, quem responde é sempre o motor (a atendente é simulada nos dois modos).
+    const r = modo === 'ia' && estado.passo !== 'humano'
+      ? await responderComIA(texto)
+      : responder(estado, { texto, valor }, agora());
     await esperar(500);
     if (r.estado.pedidos !== estado.pedidos) guardarPedidos(r.estado.pedidos);
     estado = r.estado;
@@ -154,6 +160,78 @@ async function enviar(texto, valor) {
   }
 }
 
+// ---------- modo IA ----------
+const CHAVE_IA = 'cafe-aurora:chave';
+const lerChave = () => { try { return sessionStorage.getItem(CHAVE_IA) ?? ''; } catch { return ''; } };
+const formChave = $('[data-chave-form]');
+const campoChave = $('[data-chave]');
+const chaveInfo = $('[data-chave-info]');
+const radios = $$('input[name="modo"]');
+
+async function responderComIA(texto) {
+  try {
+    const x = await conversarComIA(estado, historicoIA, texto, { chave: lerChave(), agora: agora() });
+    historicoIA = x.historico;
+    mostrarChamadas(x.chamadas);
+    return { estado: x.estado, respostas: x.respostas, eventos: x.eventos, analise: { intencao: 'decidida pela IA' } };
+  } catch (erro) {
+    const tipo = erro instanceof ErroIA ? erro.tipo : 'outro';
+    if (tipo === 'chave') apagarChave();
+    ligarModo('demo', false);
+    return {
+      estado,
+      respostas: [{ de: 'sistema', texto: `${erro instanceof ErroIA ? erro.message : 'A resposta da IA veio num formato inesperado.'} Voltei para o modo demo.` }],
+      eventos: [`erro da IA: ${tipo}`, 'modo demo ligado'],
+      analise: {},
+    };
+  }
+}
+
+function ligarModo(novo, avisar = true) {
+  radios.forEach((r) => { r.checked = r.value === novo; });
+  formChave.hidden = novo !== 'ia';
+  if (novo === 'ia' && !lerChave()) {
+    modo = 'demo';
+    chaveInfo.textContent = 'Cole a sua chave para ligar o modo IA. Até lá, quem responde é a demo.';
+    campoChave.focus();
+    return;
+  }
+  if (novo === modo) return;
+  modo = novo;
+  historicoIA = [];
+  chaveInfo.textContent = modo === 'ia' ? 'Chave guardada nesta aba. Modo IA ligado.' : '';
+  if (avisar) {
+    registrar(modo === 'ia' ? `modo IA ligado (${MODELO})` : 'modo demo ligado');
+    mostrar({ de: 'sistema', texto: modo === 'ia' ? 'Modo IA: agora quem responde é o Claude' : 'Modo demo: respostas roteirizadas' });
+  }
+}
+
+function apagarChave() {
+  try { sessionStorage.removeItem(CHAVE_IA); } catch { /* sem sessionStorage */ }
+  campoChave.value = '';
+}
+
+radios.forEach((r) => r.addEventListener('change', () => { if (r.checked && !ocupado) ligarModo(r.value); }));
+formChave.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const chave = campoChave.value.trim();
+  if (!chave) { campoChave.focus(); return; }
+  try {
+    sessionStorage.setItem(CHAVE_IA, chave);
+  } catch {
+    chaveInfo.textContent = 'Este navegador não deixou guardar a chave nesta aba.';
+    return;
+  }
+  campoChave.value = '';
+  ligarModo('ia');
+});
+$('[data-apagar-chave]').addEventListener('click', () => {
+  if (ocupado) return;
+  apagarChave();
+  registrar('chave apagada deste navegador');
+  ligarModo('demo');
+});
+
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   const texto = campo.value.trim();
@@ -171,6 +249,27 @@ function registrar(texto) {
   li.append(t, texto);
   eventos.append(li);
   eventos.scrollTop = eventos.scrollHeight;
+}
+
+const chamadas = $('[data-chamadas]');
+const curto = (valor, max = 160) => {
+  const t = JSON.stringify(valor);
+  return t.length > max ? `${t.slice(0, max)}…` : t;
+};
+function mostrarChamadas(lista) {
+  lista.forEach((c) => {
+    const li = document.createElement('li');
+    if (c.erro) li.className = 'falhou';
+    const nome = document.createElement('strong');
+    nome.textContent = c.nome;
+    const saida = document.createElement('span');
+    saida.className = 'saida';
+    saida.textContent = `→ ${curto(c.resultado)}`;
+    li.append(nome, `(${curto(c.entrada, 100)})`, saida);
+    chamadas.append(li);
+  });
+  $('[data-chamadas-vazio]').hidden = chamadas.children.length > 0;
+  chamadas.scrollTop = chamadas.scrollHeight;
 }
 
 function atualizarPainel(analise = {}) {
@@ -249,14 +348,19 @@ function guardarPedidos(pedidos) {
 // ---------- início ----------
 function comecar() {
   estado = estadoInicial(lerPedidos());
+  historicoIA = [];
   lista.replaceChildren();
   eventos.replaceChildren();
-  registrar('conversa iniciada (modo demo)');
+  chamadas.replaceChildren();
+  $('[data-chamadas-vazio]').hidden = false;
+  registrar(`conversa iniciada (modo ${modo === 'ia' ? 'IA' : 'demo'})`);
   if (estado.pedidos.length) registrar(`${estado.pedidos.length} pedido(s) salvos neste navegador`);
   atualizarPainel();
   mostrar(boasVindas());
 }
 $('[data-reiniciar]').addEventListener('click', () => { if (!ocupado) comecar(); });
 
+// O navegador pode restaurar o rádio de uma visita anterior: a página sempre abre na demo.
+radios.forEach((r) => { r.checked = r.value === 'demo'; });
 mostrarRelogio();
 comecar();

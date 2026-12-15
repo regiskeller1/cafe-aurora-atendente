@@ -3,8 +3,8 @@
 Atendente virtual estilo WhatsApp de uma cafeteria fictícia em Ribeirão Preto. Projeto de portfólio do Regis Keller.
 
 - Chat que mostra o cardápio, monta o pedido, informa horário e entrega, consulta o status e passa para um humano.
-- Painel **"por trás do bot"** ao lado: intenção entendida, carrinho, passo da conversa e eventos.
-- **Modo demo** roteirizado, sem custo e sem chave. Modo IA opcional (em construção).
+- Painel **"por trás do bot"** ao lado: intenção entendida (ou chamadas de ferramenta, no modo IA), carrinho, passo da conversa e eventos.
+- **Modo demo** roteirizado, sem custo e sem chave. **Modo IA** opcional, com o Claude e a chave do próprio visitante.
 - HTML, CSS e JavaScript puro (módulos ES), sem framework e sem build.
 
 ## Ver localmente
@@ -31,7 +31,23 @@ Roda `node --test` (Node 20 ou mais novo), sem dependências.
 - `js/horario.js`: aberto ou fechado e próxima abertura, no fuso da loja.
 - `js/pedidos.js`: cria o pedido, numera (a partir de 1043) e calcula o status.
 - `js/motor.js`: a conversa do modo demo, em funções puras (cardápio, carrinho, fechamento, status).
+- `js/ia.js`: o modo IA (ferramentas, chamada à API e loop de ferramentas).
 - `js/app.js`: a interface do chat e do painel.
+
+## Modo IA
+
+No painel, escolha **IA** e cole uma chave da API da Anthropic. O uso é cobrado na conta dona da chave.
+
+- A chave fica em `sessionStorage` (some ao fechar a aba) e vai só para `api.anthropic.com`, direto do
+  navegador (header `anthropic-dangerous-direct-browser-access`). Não há servidor nosso no caminho.
+- Modelo `claude-haiku-5-5`, esforço baixo, resposta curta (`max_tokens` 1024), no máximo 20 mensagens de
+  histórico e 6 rodadas de ferramenta por mensagem.
+- A IA só age por ferramentas que mexem no mesmo estado do modo demo: `ver_cardapio`, `adicionar_item`,
+  `remover_item`, `ver_carrinho`, `informar_horario_entrega`, `fechar_pedido`, `consultar_pedido` e
+  `transferir_para_humano`. Preço, taxa, horário e status saem sempre de `dados.js`; cada chamada aparece no painel.
+- `fechar_pedido` só cria o pedido com `cliente_confirmou: true`, carrinho cheio, rua com número e pagamento aceito.
+- Chave recusada, falta de crédito, limite de uso, serviço sobrecarregado ou rede fora: o chat avisa e volta
+  para o modo demo. Chave recusada é apagada da aba.
 
 ## Transbordo para atendente
 
