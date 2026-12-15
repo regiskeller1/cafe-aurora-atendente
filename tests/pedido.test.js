@@ -82,6 +82,11 @@ test('status de pedido agendado fica "Agendado" até a abertura', () => {
   assert.equal(statusDoPedido(p, em('2026-12-20T08:03')).id, 'preparo');
 });
 
+test('relógio simulado voltando para antes do pedido mostra "Recebido", não "Agendado"', () => {
+  const { estado } = conversa(PEDIDO_COMPLETO);
+  assert.equal(statusDoPedido(estado.pedidos[0], mais(ABERTA, -5)).id, 'recebido');
+});
+
 test('status sem número pergunta; número inexistente avisa e deixa tentar de novo', () => {
   const { saidas, estado } = conversa(['qual o status do meu pedido?', '9999', '1002']);
   assert.match(saidas[0].texto, /Qual o número do pedido/);

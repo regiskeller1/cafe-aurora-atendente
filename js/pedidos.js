@@ -34,6 +34,6 @@ export function statusDoPedido(pedido, agora) {
   if (pedido.status) return pedido.status === 'agendado' ? AGENDADO : ETAPAS.find((e) => e.id === pedido.status);
   const inicio = new Date(pedido.agendadoPara ?? pedido.criadoEm);
   const minutos = (agora - inicio) / 60000;
-  if (minutos < 0) return AGENDADO;
+  if (minutos < 0) return pedido.agendadoPara ? AGENDADO : ETAPAS[0];
   return ETAPAS.find((e) => minutos < e.ateMinuto);
 }
