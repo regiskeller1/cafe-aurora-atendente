@@ -2,7 +2,7 @@
 // A lógica da conversa mora em motor.js; aqui só desenha e liga os eventos.
 import { loja, reais } from './dados.js';
 import { totais } from './carrinho.js';
-import { estadoInicial, boasVindas, responder } from './motor.js';
+import { estadoInicial, boasVindas, responder, ATENDENTE } from './motor.js';
 
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, el = document) => el.querySelector(s);
@@ -115,7 +115,8 @@ function mostrar(msg) {
 }
 
 function digitando(ligado) {
-  status.textContent = ligado ? 'digitando...' : 'online';
+  const comAtendente = estado.passo === 'humano';
+  status.textContent = ligado ? 'digitando...' : comAtendente ? `${ATENDENTE} (atendente) está na conversa` : 'online';
   $('.digitando', lista)?.remove();
   if (!ligado) return;
   const li = document.createElement('li');
@@ -140,7 +141,10 @@ async function enviar(texto, valor) {
     r.eventos.forEach(registrar);
     atualizarPainel(r.analise);
     for (const [i, msg] of r.respostas.entries()) {
-      if (i) { digitando(true); await esperar(450); }
+      if (i) {
+        if (msg.de !== 'sistema') digitando(true);
+        await esperar(msg.atraso ?? 450);
+      }
       digitando(false);
       mostrar(msg);
     }
@@ -188,6 +192,20 @@ function atualizarPainel(analise = {}) {
   $('[data-subtotal]').textContent = reais(subtotal);
   $('[data-taxa]').textContent = subtotal && !taxa ? 'grátis' : reais(taxa);
   $('[data-total]').textContent = reais(total);
+
+  const t = estado.transbordo;
+  $('[data-transbordo-vazio]').hidden = Boolean(t);
+  $('[data-transbordo]').hidden = !t;
+  if (t) {
+    const campos = {
+      situacao: t.situacao === 'encerrado' ? 'Encerrado: a conversa voltou para o bot' : `Com ${ATENDENTE}, o bot parou de responder`,
+      motivo: t.motivo,
+      abertoEm: hora(new Date(t.abertoEm)),
+      carrinho: t.carrinho.length ? `${t.carrinho.join('\n')}\nTotal ${reais(t.total)}` : 'vazio',
+      ultimas: t.ultimas.length ? t.ultimas.map((m) => `“${m}”`).join('\n') : '—',
+    };
+    Object.entries(campos).forEach(([k, v]) => { $(`[data-t="${k}"]`).textContent = v; });
+  }
 }
 
 // ---------- abas (tablet e celular) ----------

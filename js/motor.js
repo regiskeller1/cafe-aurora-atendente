@@ -10,7 +10,7 @@ import { criarPedido, acharPedido, statusDoPedido } from './pedidos.js';
 // `pedidos`: os que o visitante fechou neste navegador (o app guarda no localStorage).
 export const estadoInicial = (pedidos = []) => ({
   passo: 'inicio', carrinho: [], naoEntendi: 0, sugestao: null,
-  fechamento: null, pedidos,
+  fechamento: null, pedidos, ultimas: [], transbordo: null,
 });
 
 const b = (rotulo, valor) => ({ rotulo, valor });
@@ -243,11 +243,74 @@ function pedirNumero(novo) {
   return [{ de: 'bot', texto: 'Qual o número do pedido? Por exemplo: *1001*.' }];
 }
 
+// ---------- transbordo para atendente (simulada na demo) ----------
+export const ATENDENTE = 'Júlia';
+const botaoEncerrar = b('Encerrar atendimento', 'encerrar');
+
+function transbordar(estado, novo, entrada, agora, eventos) {
+  const motivo = estado.naoEntendi >= 2 ? 'o bot não entendeu 2 vezes seguidas' : 'cliente pediu atendente';
+  const { linhas, total } = carrinho.totais(novo.carrinho);
+  novo.transbordo = {
+    situacao: 'com_atendente',
+    motivo,
+    abertoEm: agora.toISOString(),
+    carrinho: linhas.map((l) => `${l.qtd}× ${l.nome}`),
+    total,
+    ultimas: estado.ultimas,
+    jaRespondeu: false,
+  };
+  novo.passo = 'humano';
+  novo.fechamento = null;
+  eventos.push(`transbordo aberto: ${motivo}`, 'resumo enviado para a equipe', `${ATENDENTE} assumiu a conversa`);
+
+  const contexto = linhas.length
+    ? `Vi aqui que você está montando um pedido (${linhas.map((l) => `${l.qtd}× ${l.nome}`).join(', ')}).`
+    : motivo.startsWith('o bot') ? 'Vi que a nossa assistente não conseguiu entender.' : 'Já estou com o resumo da conversa.';
+  return [
+    { de: 'bot', texto: 'Certo! Vou chamar uma pessoa da equipe. Já mandei o resumo da conversa, para você não precisar repetir nada 😉' },
+    { de: 'sistema', texto: `${ATENDENTE} entrou na conversa`, atraso: 1200 },
+    { de: 'atendente', autor: ATENDENTE, texto: `Oi! Aqui é a ${ATENDENTE}, do Café Aurora. ${contexto} Como posso ajudar?`, atraso: 900, botoes: [botaoEncerrar] },
+  ];
+}
+
+function encerrarAtendimento(novo, eventos) {
+  novo.transbordo = { ...novo.transbordo, situacao: 'encerrado' };
+  novo.passo = 'inicio';
+  eventos.push('atendimento encerrado: volta para o bot');
+  return [
+    { de: 'atendente', autor: ATENDENTE, texto: 'Por nada! Vou te devolver para a Aurora, nossa atendente virtual. Até mais! 👋' },
+    { de: 'sistema', texto: `${ATENDENTE} saiu da conversa`, atraso: 700 },
+    { de: 'bot', texto: 'Voltei! 😊 Posso ajudar com mais alguma coisa?', atraso: 700, botoes: menuPrincipal },
+  ];
+}
+
+// Com a atendente, o bot não responde: a mensagem vai para ela.
+function comAtendente(estado, novo, e, entrada, eventos) {
+  const n = normalizar(entrada.texto ?? '');
+  if (e.intencao === 'encerrar' || /\b(encerrar|encerra|voltar (pro|para o) bot|pode encerrar|tchau|so isso)\b/.test(n)) {
+    return encerrarAtendimento(novo, eventos);
+  }
+  eventos.push(`mensagem encaminhada para ${ATENDENTE}`);
+  if (estado.transbordo.jaRespondeu) return [{ de: 'sistema', texto: `Mensagem entregue para ${ATENDENTE}` }];
+  novo.transbordo = { ...estado.transbordo, jaRespondeu: true };
+  return [{
+    de: 'atendente',
+    autor: ATENDENTE,
+    texto: 'Anotado! Nesta demonstração eu sou uma atendente simulada 🙂 No atendimento de verdade, sua mensagem chega para a equipe no WhatsApp da loja, já com o resumo que você vê no painel.',
+    botoes: [botaoEncerrar],
+  }];
+}
+
 // ---------- responder ----------
 export function responder(estado, entrada, agora = new Date()) {
   const e = entender(entrada.texto, entrada.valor);
   const eventos = [];
   let novo = { ...estado, naoEntendi: 0, sugestao: null };
+  if (entrada.texto && !entrada.valor) novo.ultimas = [...estado.ultimas, entrada.texto].slice(-3);
+
+  if (estado.passo === 'humano') {
+    return fim(novo, comAtendente(estado, novo, e, entrada, eventos), { ...e, intencao: 'com_atendente', confianca: null }, eventos);
+  }
 
   const doFechamento = noFechamento(estado, novo, e, entrada, agora, eventos);
   if (doFechamento) {
@@ -370,7 +433,18 @@ export function responder(estado, entrada, agora = new Date()) {
       break;
     }
     case 'humano':
-      respostas = [{ de: 'bot', texto: 'O atendimento humano chega em breve.', botoes: menuPrincipal }];
+      respostas = transbordar(estado, novo, entrada, agora, eventos);
+      break;
+    // Botões antigos continuam clicáveis, como no WhatsApp: respostas para quando já passaram da hora.
+    case 'encerrar':
+      respostas = [{ de: 'bot', texto: 'O atendimento com a equipe já foi encerrado. Agora é comigo, a Aurora 😊 Posso ajudar?', botoes: menuPrincipal }];
+      break;
+    case 'confirmar':
+    case 'pag':
+    case 'endereco':
+    case 'cancelar':
+      eventos.push('botão de um fechamento que já terminou');
+      respostas = [respostaCarrinho(novo.carrinho, 'Esse fechamento não está mais em andamento.')];
       break;
     case 'saudacao':
       respostas = [{ de: 'bot', texto: 'Oi! 😊 Como posso ajudar?', botoes: menuPrincipal }];

@@ -41,6 +41,7 @@ em { font-style: italic; color: var(--rosa); }
 button, input { font: inherit; }
 button { cursor: pointer; }
 
+[hidden] { display: none !important; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pular { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--cafe); color: var(--creme); padding: 8px 14px; border-radius: 8px; }
 .pular:focus { left: 8px; }
@@ -193,6 +194,9 @@ button { cursor: pointer; }
 .carrinho { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
 .carrinho li { display: flex; justify-content: space-between; gap: 10px; }
 .vazio { margin: 0; color: var(--suave); }
+.resumo div { align-items: baseline; }
+.resumo dd { white-space: pre-line; font-family: var(--sans); font-size: .95rem; }
+.resumo [data-t="situacao"] { font-weight: 700; color: var(--cafe); }
 
 .eventos {
   list-style: none; margin: 0; padding: 0;

@@ -33,6 +33,13 @@ Roda `node --test` (Node 20 ou mais novo), sem dependências.
 - `js/motor.js`: a conversa do modo demo, em funções puras (cardápio, carrinho, fechamento, status).
 - `js/app.js`: a interface do chat e do painel.
 
+## Transbordo para atendente
+
+"Falar com atendente" funciona a qualquer momento; o bot também oferece depois de 2 "não entendi" seguidos.
+Ao passar a conversa, o bot para de responder e monta um resumo para a equipe (motivo, carrinho com total e
+as 3 últimas mensagens), que aparece no painel. Na demo, a atendente Júlia é simulada; "Encerrar atendimento"
+devolve a conversa ao bot com o carrinho intacto.
+
 ## Pedido
 
 O fechamento pede endereço (rua e número), forma de pagamento (Pix ou cartão na entrega) e confirmação.
