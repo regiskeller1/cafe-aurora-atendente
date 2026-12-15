@@ -41,7 +41,8 @@ No painel, escolha **IA** e cole uma chave da API da Anthropic. O uso é cobrado
 - A chave fica em `sessionStorage` (some ao fechar a aba) e vai só para `api.anthropic.com`, direto do
   navegador (header `anthropic-dangerous-direct-browser-access`). Não há servidor nosso no caminho.
 - Modelo `claude-haiku-5-5`, esforço baixo, resposta curta (`max_tokens` 1024), no máximo 20 mensagens de
-  histórico e 6 rodadas de ferramenta por mensagem.
+  histórico anterior (mais as rodadas da pergunta atual) e 6 rodadas de ferramenta por mensagem.
+- Uma Content-Security-Policy na página só deixa a chave sair para `api.anthropic.com`.
 - A IA só age por ferramentas que mexem no mesmo estado do modo demo: `ver_cardapio`, `adicionar_item`,
   `remover_item`, `ver_carrinho`, `informar_horario_entrega`, `fechar_pedido`, `consultar_pedido` e
   `transferir_para_humano`. Preço, taxa, horário e status saem sempre de `dados.js`; cada chamada aparece no painel.

@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#2a1810">
   <meta name="color-scheme" content="only light">
   <meta name="darkreader-lock">
+  <!-- A chave do modo IA só pode sair para api.anthropic.com: quem garante é o navegador, não só o código. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'self'; object-src 'none'">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://regiskeller1.github.io/cafe-aurora-atendente/">
 
@@ -84,7 +86,7 @@
         <form class="chave" data-chave-form hidden>
           <label for="chave">Chave da API da Anthropic</label>
           <div class="linha">
-            <input id="chave" type="password" autocomplete="off" spellcheck="false" placeholder="cole a chave aqui" data-chave>
+            <input id="chave" type="text" class="mascarado" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="cole a chave aqui" data-chave>
             <button type="submit" class="btn-mini">Usar chave</button>
             <button type="button" class="btn-mini" data-apagar-chave>Apagar chave</button>
           </div>

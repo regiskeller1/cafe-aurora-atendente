@@ -185,6 +185,8 @@ button { cursor: pointer; }
 .modos small { font-weight: 400; color: var(--suave); }
 .chave { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--creme-2); }
 .chave label { display: block; margin-bottom: 6px; font-weight: 600; }
+/* Texto mascarado em vez de type=password: o navegador não oferece salvar a chave como senha. */
+.mascarado { -webkit-text-security: disc; }
 
 .ficha, .totais { margin: 0; display: grid; gap: 6px; }
 .ficha div, .totais div { display: flex; justify-content: space-between; gap: 12px; }
